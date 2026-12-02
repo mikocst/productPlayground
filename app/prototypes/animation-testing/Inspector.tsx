@@ -1,18 +1,21 @@
 "use client";
 
-// The single shared inspector. Rows come from the registry; the edit target decides which variant they write to.
+// The right panel, Figma-style: full height, scrolls on its own, sections divided by rules.
+// Variant → state values → transition → interactions → export. Rows come from the registry; the edit target
+// decides which variant they write to.
 
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import { EASE_LABELS, STATE_LABELS } from "./config";
 import { EaseRow } from "./EaseRow";
+import { ExportSection } from "./ExportSection";
 import { ParamRow, type OtherValue } from "./ParamRow";
 import { getAt } from "./paths";
 import { lastKey, variantOf } from "./reducer";
 import { rowsForState, type ParamRowDef } from "./registry";
 import { Segmented } from "./Segmented";
-import { focusRing, label, panel, secondaryButton } from "./styles";
+import { dense, focusRing, panelButton, panelSection, sectionTitle } from "./styles";
 import { easeChoice, isPhysics } from "./transition";
 import { STATE_NAMES, VARIANT_IDS, type VariantId } from "./types";
 import type { AnimationTesting } from "./useAnimationTesting";
@@ -29,12 +32,13 @@ export function Inspector({ t }: { t: AnimationTesting }) {
   const otherState = other?.spec[state];
   const missingStates = STATE_NAMES.filter((s) => !editing.spec[s]);
   const stateCount = STATE_NAMES.length - missingStates.length;
+  const stateLabel = STATE_LABELS[state];
 
   const rows = rowsForState(state).filter((row) => getAt(editing.spec, row.path) !== undefined);
   const otherFor = (row: ParamRowDef): OtherValue | null => other && {
     id: otherId,
     value: getAt(other.spec, row.path),
-    missing: otherState ? EASE_LABELS[easeChoice(otherState.transition)] : `no ${STATE_LABELS[state].toLowerCase()}`,
+    missing: otherState ? EASE_LABELS[easeChoice(otherState.transition)] : `no ${stateLabel.toLowerCase()}`,
   };
   const renderRow = (row: ParamRowDef) => {
     const value = getAt(editing.spec, row.path);
@@ -56,65 +60,71 @@ export function Inspector({ t }: { t: AnimationTesting }) {
   };
 
   return (
-    // On mobile the stage is sticky; the scroll margin keeps a focused control from scrolling under it.
-    <section aria-labelledby="inspector-title" className={cn(panel, "space-y-5 p-4 [&_:is(input,select,button)]:scroll-mt-80 lg:[&_:is(input,select,button)]:scroll-mt-6")}>
-      <div className="flex items-center justify-between gap-3">
-        <h2 id="inspector-title" className="text-base font-semibold">Inspector</h2>
-        {!hasB && <span className="text-sm text-muted-foreground">{STATE_LABELS[state]}</span>}
-      </div>
+    <div className="[&_:is(input,select,button)]:scroll-my-4">
+      <h2 className="sr-only">Inspector</h2>
 
-      {hasB && <Segmented legend="Editing" value={id} options={TARGET_OPTIONS} onChange={t.setEditTarget} />}
+      <section aria-label="Variant" className={panelSection}>
+        {hasB
+          ? <Segmented legend="Editing" hideLegend value={id} options={TARGET_OPTIONS} onChange={t.setEditTarget} />
+          : <h3 className={sectionTitle}>Variant A</h3>}
+        <div className="grid grid-cols-2 gap-2">
+          <Button onClick={t.randomize} className={cn(focusRing, dense)}>Randomize</Button>
+          <Button onClick={t.reset} className={cn(panelButton, focusRing)}>Reset</Button>
+        </div>
+      </section>
 
       {spec ? (
         <>
-          <div className="space-y-3">
-            <h3 className={label}>{STATE_LABELS[state]} values</h3>
+          <section aria-label={`${stateLabel} values`} className={panelSection}>
+            <div className="flex items-center justify-between gap-2">
+              <h3 className={sectionTitle}>{stateLabel}</h3>
+              <Button
+                onClick={() => t.removeState(state, id)}
+                disabled={stateCount <= 1}
+                aria-label={`Remove ${stateLabel}${hasB ? ` from ${id}` : ""}`}
+                className={cn(panelButton, focusRing, "px-3")}
+              >
+                Remove
+              </Button>
+            </div>
             {rows.filter((r) => r.group === "values").map(renderRow)}
-          </div>
-          <div className="space-y-3">
-            <h3 className={label}>Transition</h3>
+          </section>
+
+          <section aria-label="Transition" className={panelSection}>
+            <h3 className={sectionTitle}>Transition</h3>
             <EaseRow
               value={easeChoice(spec.transition)}
               other={other ? { id: otherId, value: otherState ? easeChoice(otherState.transition) : null } : null}
               onChange={(choice) => t.setEase(state, choice)}
             />
             {spec.transition.type === "spring" && (
-              <Switch checked={isPhysics(spec.transition)} onCheckedChange={(on) => t.setAdvanced(state, on)} className={cn(focusRing, "w-full justify-start text-left")}>
+              <Switch checked={isPhysics(spec.transition)} onCheckedChange={(on) => t.setAdvanced(state, on)} className={cn(focusRing, dense, "w-full justify-start text-left")}>
                 Advanced physics
               </Switch>
             )}
             {rows.filter((r) => r.group === "transition").map(renderRow)}
-          </div>
-          <Button
-            onClick={() => t.removeState(state, id)}
-            disabled={stateCount <= 1}
-            className={cn(secondaryButton, focusRing, "w-full")}
-          >
-            Remove {STATE_LABELS[state]}{hasB ? ` from ${id}` : ""}
-          </Button>
+          </section>
         </>
       ) : (
-        <div className="space-y-2">
-          <p className="text-sm text-muted-foreground">Variant {id} has no {STATE_LABELS[state].toLowerCase()} state.</p>
-          <Button onClick={() => t.addState(state, id)} className={cn(focusRing, "w-full")}>Add {STATE_LABELS[state]} to {id}</Button>
-        </div>
+        <section aria-label={stateLabel} className={panelSection}>
+          <h3 className={sectionTitle}>{stateLabel}</h3>
+          <p className="text-sm text-muted-foreground lg:text-xs">Variant {id} has no {stateLabel.toLowerCase()} state.</p>
+          <Button onClick={() => t.addState(state, id)} className={cn(focusRing, dense, "w-full")}>Add {stateLabel} to {id}</Button>
+        </section>
       )}
 
       {missingStates.length > 0 && (
-        <div>
-          <h3 className={label}>Add interaction</h3>
-          <div className="mt-1.5 flex flex-wrap gap-2">
+        <section aria-label="Add interaction" className={panelSection}>
+          <h3 className={sectionTitle}>Interactions</h3>
+          <div className="flex flex-wrap gap-2">
             {missingStates.map((s) => (
-              <Button key={s} onClick={() => t.addState(s, id)} className={cn(secondaryButton, focusRing, "flex-1")}>+ {STATE_LABELS[s]}</Button>
+              <Button key={s} onClick={() => t.addState(s, id)} className={cn(panelButton, focusRing, "flex-1")}>+ {STATE_LABELS[s]}</Button>
             ))}
           </div>
-        </div>
+        </section>
       )}
 
-      <div className="grid grid-cols-2 gap-2 border-t border-border pt-4">
-        <Button onClick={t.randomize} className={focusRing}>Randomize</Button>
-        <Button onClick={t.reset} className={cn(secondaryButton, focusRing)}>Reset</Button>
-      </div>
-    </section>
+      <ExportSection t={t} />
+    </div>
   );
 }

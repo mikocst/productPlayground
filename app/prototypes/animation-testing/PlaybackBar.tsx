@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { SCRUBBED, SPEEDS, STATE_LABELS, type Speed } from "./config";
 import { presentStates } from "./reducer";
 import { Segmented } from "./Segmented";
-import { focusRing } from "./styles";
+import { dense, focusRing } from "./styles";
 import type { AnimationTesting } from "./useAnimationTesting";
 
 const SPEED_OPTIONS = SPEEDS.map((s) => ({ value: String(s), label: `${s}×` }));
@@ -26,7 +26,7 @@ export function PlaybackBar({ t }: { t: AnimationTesting }) {
       </div>
       <div className="flex items-center gap-2">
         {SCRUBBED[state] ? (
-          <div className="flex min-h-11 flex-1 items-center gap-3 rounded-lg border border-border px-3">
+          <div className="flex min-h-11 flex-1 items-center gap-3 rounded-lg border border-border bg-background px-3 lg:min-h-8">
             <label htmlFor={scrubId} className="text-sm text-muted-foreground">Scrub</label>
             <input
               id={scrubId}
@@ -36,11 +36,11 @@ export function PlaybackBar({ t }: { t: AnimationTesting }) {
               step={0.01}
               value={scrub}
               onChange={(e) => setScrub(Number(e.target.value))}
-              className={cn("h-11 w-full cursor-pointer accent-primary", focusRing)}
+              className={cn("h-11 w-full cursor-pointer accent-primary lg:h-8", focusRing)}
             />
           </div>
         ) : (
-          <Button onClick={() => play(state)} className={cn(focusRing, "flex-1")}>Play {STATE_LABELS[state]}</Button>
+          <Button onClick={() => play(state)} className={cn(focusRing, dense, "flex-1")}>Play {STATE_LABELS[state]}</Button>
         )}
         <Segmented
           legend="Speed"

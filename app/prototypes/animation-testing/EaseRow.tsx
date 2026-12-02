@@ -17,7 +17,7 @@ export function EaseRow({ value, other, onChange }: { value: EaseChoice; other: 
   return (
     <div>
       <div className="flex items-center justify-between gap-2">
-        <label htmlFor={id} className="text-sm">Ease</label>
+        <label htmlFor={id} className="text-sm lg:text-xs">Ease</label>
         {other && other.value !== value && <Badge>{other.id}: {other.value ? EASE_LABELS[other.value] : "none"}</Badge>}
       </div>
       <div className="relative mt-1">

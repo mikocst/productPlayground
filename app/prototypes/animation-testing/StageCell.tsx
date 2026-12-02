@@ -100,7 +100,7 @@ export function StageCell({ id, variant, state, token, speed, progress, compare,
       </MotionDiv>
     </>
   );
-  const box = "relative flex h-36 w-full items-center justify-center overflow-hidden rounded-xl border bg-muted px-3 pt-5 sm:h-44";
+  const box = "relative flex h-36 w-full items-center justify-center overflow-hidden rounded-xl border bg-background px-3 pt-5 sm:h-44 lg:h-[min(18rem,30dvh)]";
 
   if (!compare) return <div className={cn(box, "border-border")}>{body}</div>;
   return (

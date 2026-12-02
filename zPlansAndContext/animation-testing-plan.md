@@ -161,6 +161,14 @@ It asserts:
 
 ## UI
 
+**Revised after the first build:** the page is now a full-height tool shell.
+- **Canvas:** on the left.
+- **Chat:** a collapsible drawer under the canvas, like VS Code's panel.
+- **Right panel:** fixed width and scrolls independently, like Figma's. Export is its last section, with a format, Copy code and Download; the code isn't shown.
+- **Mobile:** the same pieces stacked. The open drawer takes the panel's space.
+
+This replaces the centered column and sticky stage described below.
+
 - **Layout:** one centered `max-w-2xl` column on mobile, widening at `lg:` (as `goldfish-tester` does with `lg:max-w-6xl`) so the inspector sits beside the stage. Order: playback bar and compare bar above the stage, inspector beside it, export and chat below.
 - **Mobile (375px):** the stage is `sticky` at the top so the animation stays visible while the inspector scrolls underneath. There is no bottom sheet in v1.
 - **Inspector:** a Reset button (back to `DEFAULT_SPEC`, single variant) and Randomize (this panel's Surprise Me: random values within registry ranges for the edit target only).

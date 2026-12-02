@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { formatValue, type ParamRowDef } from "./registry";
-import { focusRing, secondaryButton } from "./styles";
+import { focusRing, panelButton } from "./styles";
 import type { VariantId } from "./types";
 
 const STEP_KEYS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End"]);
@@ -47,12 +47,12 @@ export function ParamRow({ def, value, other, last, gestureActive, onBegin, onCh
   return (
     <div>
       <div className="flex items-center justify-between gap-2">
-        <label htmlFor={id} className="text-sm">{def.label}</label>
+        <label htmlFor={id} className="text-sm lg:text-xs">{def.label}</label>
         <div className="flex items-center gap-1.5">
           {other && (other.value === undefined
             ? <Badge>{other.id}: {other.missing}</Badge>
             : other.value !== value && <Badge>{other.id} {formatValue(other.value, def.unit)}</Badge>)}
-          <output htmlFor={id} className="min-w-12 text-right text-sm tabular-nums">{formatValue(value, def.unit)}</output>
+          <output htmlFor={id} className="min-w-12 text-right text-sm tabular-nums lg:text-xs">{formatValue(value, def.unit)}</output>
         </div>
       </div>
       <div className="flex items-center gap-2">
@@ -76,14 +76,14 @@ export function ParamRow({ def, value, other, last, gestureActive, onBegin, onCh
             onKeyUp={onKeyUp}
             onBlur={() => { if (gestureActive) onEnd(); }}
             onChange={(e) => onChange(Number(e.target.value))}
-            className={cn("relative h-11 w-full cursor-pointer accent-primary", focusRing)}
+            className={cn("relative h-11 w-full cursor-pointer accent-primary lg:h-8", focusRing)}
           />
         </div>
         <Button
           onClick={onFlip}
           disabled={last === undefined}
           aria-label={last === undefined ? `Flip ${def.label}: no earlier value yet` : `Flip ${def.label} back to ${formatValue(last, def.unit)}`}
-          className={cn(secondaryButton, focusRing, "min-w-11 shrink-0 px-2 text-xs tabular-nums")}
+          className={cn(panelButton, focusRing, "min-w-11 shrink-0 px-2 text-xs! tabular-nums lg:min-w-8 lg:px-2")}
         >
           {last === undefined ? "Flip" : `↺ ${formatValue(last, def.unit)}`}
         </Button>

@@ -1,8 +1,13 @@
 "use client";
 
-import { Chat } from "./Chat";
+// A full-height tool shell, like a design tool rather than a document page:
+//   lg+:    header / [canvas + chat drawer] | right panel (fixed width, scrolls on its own)
+//   mobile: header / canvas / panel (fills the rest and scrolls) / chat drawer
+// The canvas column uses `contents` below lg so the chat drawer can be ordered after the panel there.
+
+import { cn } from "@/lib/utils";
+import { ChatDrawer } from "./ChatDrawer";
 import { CompareBar } from "./CompareBar";
-import { ExportPanel } from "./ExportPanel";
 import { Inspector } from "./Inspector";
 import { PlaybackBar } from "./PlaybackBar";
 import { Stage } from "./Stage";
@@ -11,31 +16,27 @@ import { useAnimationTesting } from "./useAnimationTesting";
 export function AnimationTesting() {
   const t = useAnimationTesting();
   return (
-    <main className="mx-auto max-w-2xl space-y-6 px-4 py-8 sm:px-5 lg:max-w-5xl">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Animation Testing</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Tune one animation, duplicate it to compare two versions side by side, and keep the one that feels right.
-        </p>
+    <div className="flex h-dvh flex-col overflow-hidden bg-background">
+      <header className="flex min-h-14 shrink-0 items-center justify-between gap-3 border-b border-border px-4 lg:min-h-12">
+        <h1 className="truncate text-sm font-semibold">Animation Testing</h1>
+        <CompareBar t={t} />
       </header>
 
-      {/* Mobile: a flex column, so the sticky stage stays pinned while the inspector scrolls under it.
-          lg: stage column beside the inspector; the stage sticks within its stretched column. */}
-      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-6">
-        <div className="contents lg:block lg:space-y-3">
-          <CompareBar t={t} />
-          <div className="sticky top-0 z-10 -mx-4 space-y-2 bg-background px-4 pb-3 pt-2 sm:-mx-5 sm:px-5 lg:top-6 lg:mx-0 lg:px-0 lg:pb-0">
-            <Stage t={t} />
-            <PlaybackBar t={t} />
-          </div>
+      <main className="flex min-h-0 flex-1 flex-col lg:flex-row">
+        <div className="contents lg:flex lg:min-w-0 lg:flex-1 lg:flex-col">
+          <section aria-label="Canvas" className="order-1 shrink-0 bg-muted px-4 py-3 lg:flex lg:min-h-0 lg:flex-1 lg:items-center-safe lg:overflow-auto lg:px-8 lg:py-6">
+            <div className="mx-auto w-full max-w-3xl space-y-2 lg:space-y-3">
+              <Stage t={t} />
+              <PlaybackBar t={t} />
+            </div>
+          </section>
+          <ChatDrawer t={t} className="order-3 shrink-0" />
         </div>
-        <Inspector t={t} />
-      </div>
 
-      <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
-        <ExportPanel t={t} />
-        <Chat t={t} />
-      </div>
-    </main>
+        <aside aria-label="Inspector" className={cn("relative order-2 min-h-0 flex-1 overflow-y-auto overscroll-contain border-t border-border bg-card lg:w-80 lg:flex-none lg:border-l lg:border-t-0", t.chatOpen && "max-lg:hidden")}>
+          <Inspector t={t} />
+        </aside>
+      </main>
+    </div>
   );
 }

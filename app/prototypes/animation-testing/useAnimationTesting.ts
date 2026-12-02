@@ -7,7 +7,7 @@ import { useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { useHydrated } from "@/lib/hydration";
 import { SCRUBBED } from "./config";
-import { exportJsx } from "./exportJsx";
+import { EXPORT_FILENAMES, exportCode, type ExportFormat } from "./exportJsx";
 import { getAt } from "./paths";
 import { initialSession, reducer, variantOf, type Action } from "./reducer";
 import { loadSession, saveSession } from "./storage";
@@ -77,14 +77,31 @@ export function useAnimationTesting() {
 
   const act = useCallback((action: Action) => dispatch(action), []);
 
+  const [exportFormat, setExportFormat] = useState<ExportFormat>("component");
+  const [chatOpen, setChatOpen] = useState(false);
+
   const copyExport = useCallback(async () => {
     try {
-      await navigator.clipboard.writeText(exportJsx(editing));
-      setMessage(`Copied variant ${session.editTarget} as JSX.`);
+      await navigator.clipboard.writeText(exportCode(editing, exportFormat));
+      setMessage(`Copied variant ${session.editTarget}.`);
     } catch {
       setMessage("Couldn't copy. Your browser blocked clipboard access.");
     }
-  }, [editing, session.editTarget]);
+  }, [editing, exportFormat, session.editTarget]);
+
+  const downloadExport = useCallback(() => {
+    try {
+      const url = URL.createObjectURL(new Blob([exportCode(editing, exportFormat)], { type: "text/plain" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = EXPORT_FILENAMES[exportFormat];
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 0);
+      setMessage(`Downloaded ${EXPORT_FILENAMES[exportFormat]}.`);
+    } catch {
+      setMessage("Couldn't download. Try Copy instead.");
+    }
+  }, [editing, exportFormat]);
 
   return {
     ready,
@@ -109,6 +126,11 @@ export function useAnimationTesting() {
     keep: useCallback((id: VariantId) => act({ type: "keep", id }), [act]),
     reset: useCallback(() => { act({ type: "reset" }); setMessage(""); }, [act]),
     randomize: useCallback(() => { act({ type: "randomize", seed: freshSeed() }); replay(); }, [act, replay]),
+    exportFormat,
+    setExportFormat,
     copyExport,
+    downloadExport,
+    chatOpen,
+    setChatOpen,
   };
 }
