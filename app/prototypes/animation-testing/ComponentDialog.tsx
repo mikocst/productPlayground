@@ -14,6 +14,7 @@ import {
   type ComponentSource, type SourceKind,
 } from "./source";
 import { dense, focusRing, panelButton } from "./styles";
+import { useElementSize } from "./useElementSize";
 
 const MotionDiv = motion.create("div");
 
@@ -58,6 +59,9 @@ function ComponentForm({ source, onApply, onCancel }: { source: ComponentSource;
   const [width, setWidth] = useState(source.kind === "storybook" ? source.width : 320);
   const [height, setHeight] = useState(source.kind === "storybook" ? source.height : 120);
   const [error, setError] = useState("");
+  // Each tab is a different height: the body follows the measured content instead of jumping.
+  const content = useRef<HTMLDivElement>(null);
+  const { height: bodyHeight } = useElementSize(content);
 
   const tooLong = (...texts: string[]) => texts.some((t) => t.length > MAX_SOURCE_CHARS);
   const apply = () => {
@@ -122,10 +126,21 @@ function ComponentForm({ source, onApply, onCancel }: { source: ComponentSource;
       transition={{ duration: 0.2, ease: "easeOut" }}
       className="flex max-h-[calc(100dvh-1.5rem)] flex-col"
     >
-      <div className="min-h-0 flex-1 overflow-y-auto p-5">
-        <h2 id="component-dialog-title" className="text-base font-semibold">Component</h2>
-        <Tabs tabs={tabs} value={kind} onValueChange={(id) => { const next = SOURCE_KINDS.find((k) => k === id); if (next) { setKind(next); setError(""); } }} />
-        <p role="alert" className="min-h-5 pt-2 text-sm text-foreground">{error}</p>
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <MotionDiv
+          initial={false}
+          animate={{ height: bodyHeight || "auto" }}
+          transition={reduced ? { duration: 0 } : { duration: 0.25, ease: "easeOut" }}
+          className="overflow-hidden"
+        >
+          <div ref={content}>
+            <div className="p-5">
+              <h2 id="component-dialog-title" className="text-base font-semibold">Component</h2>
+              <Tabs tabs={tabs} value={kind} onValueChange={(id) => { const next = SOURCE_KINDS.find((k) => k === id); if (next) { setKind(next); setError(""); } }} />
+              <p role="alert" className="min-h-5 pt-2 text-sm text-foreground">{error}</p>
+            </div>
+          </div>
+        </MotionDiv>
       </div>
       <div className="flex justify-end gap-2 border-t border-border px-5 py-3">
         <Button onClick={onCancel} className={cn(panelButton, focusRing)}>Cancel</Button>
