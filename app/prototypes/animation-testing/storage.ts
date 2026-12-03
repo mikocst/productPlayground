@@ -3,6 +3,7 @@
 import { STATE_KEYS, STORAGE_KEY } from "./config";
 import { isParamPath } from "./paths";
 import { clamp, TRANSITION_RANGES, VALUE_RANGES } from "./registry";
+import { parseSource, SAMPLE_SOURCE } from "./source";
 import { EASE_NAMES, STATE_NAMES, type AnimValues, type AnimationSpec, type Session, type StateName, type Transition, type Variant, type VariantId } from "./types";
 
 type Rec = Record<string, unknown>;
@@ -62,7 +63,7 @@ export function parseVariant(raw: unknown): Variant | null {
   return Object.keys(spec).length ? { spec, stash } : null;
 }
 
-export function parseSession(raw: unknown): Session | null {
+export function parseSession(raw: unknown, ownOrigin: string): Session | null {
   if (!isRecord(raw) || !isRecord(raw.variants)) return null;
   const A = parseVariant(raw.variants.A);
   if (!A) return null;
@@ -78,13 +79,14 @@ export function parseSession(raw: unknown): Session | null {
       if (valid && typeof value === "number" && Number.isFinite(value)) last[key] = value;
     }
   }
-  return { variants: { A, B }, editTarget, activeState, last, gesture: null };
+  const source = parseSource(raw.source, ownOrigin) ?? SAMPLE_SOURCE;
+  return { source, variants: { A, B }, editTarget, activeState, last, gesture: null };
 }
 
 export function loadSession(): Session | null {
   try {
     const text = localStorage.getItem(STORAGE_KEY);
-    return text ? parseSession(JSON.parse(text)) : null;
+    return text ? parseSession(JSON.parse(text), window.location.origin) : null;
   } catch {
     return null;
   }
@@ -92,9 +94,9 @@ export function loadSession(): Session | null {
 
 /** Returns false when storage is full or blocked; the session still works for this visit. */
 export function saveSession(session: Session): boolean {
-  const { variants, editTarget, activeState, last } = session;
+  const { source, variants, editTarget, activeState, last } = session;
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ variants, editTarget, activeState, last }));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ source, variants, editTarget, activeState, last }));
     return true;
   } catch {
     return false;

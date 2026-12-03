@@ -4,12 +4,14 @@ import { defaultVariant, STATE_DEFAULTS } from "./config";
 import { getAt, setAt } from "./paths";
 import { randomizeVariant } from "./randomize";
 import { rangeFor, snap } from "./registry";
+import { SAMPLE_SOURCE, type ComponentSource } from "./source";
 import { setAdvanced, setEase } from "./transition";
 import { STATE_NAMES, type ChatTarget, type EaseChoice, type ParamPath, type Session, type StateName, type Variant, type VariantId } from "./types";
 
 export type Action =
   | { type: "load"; session: Session }
   | { type: "reset" }
+  | { type: "setSource"; source: ComponentSource }
   | { type: "setEditTarget"; target: VariantId }
   | { type: "setActiveState"; state: StateName }
   | { type: "beginGesture"; path: ParamPath }
@@ -25,7 +27,7 @@ export type Action =
   | { type: "randomize"; seed: number };
 
 export function initialSession(): Session {
-  return { variants: { A: defaultVariant(), B: null }, editTarget: "A", activeState: "enter", last: {}, gesture: null };
+  return { source: SAMPLE_SOURCE, variants: { A: defaultVariant(), B: null }, editTarget: "A", activeState: "enter", last: {}, gesture: null };
 }
 
 export const lastKey = (id: VariantId, path: ParamPath) => `${id}:${path}`;
@@ -78,7 +80,11 @@ export function reducer(session: Session, action: Action): Session {
       return action.session;
 
     case "reset":
-      return initialSession();
+      // Back to the default animation; the component you brought in stays.
+      return { ...initialSession(), source: session.source };
+
+    case "setSource":
+      return { ...session, source: action.source };
 
     case "setEditTarget":
       return variantOf(session, action.target) ? { ...session, editTarget: action.target, gesture: null } : session;

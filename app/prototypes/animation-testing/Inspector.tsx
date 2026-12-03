@@ -1,13 +1,15 @@
 "use client";
 
 // The right panel, Figma-style: full height, scrolls on its own, sections divided by rules.
-// Variant → state values → transition → interactions → export. Rows come from the registry; the edit target
+// Component → variant → state values → transition → interactions → export. Rows come from the registry; the edit target
 // decides which variant they write to.
 
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import { EASE_LABELS, STATE_LABELS } from "./config";
+import { ComponentDialog } from "./ComponentDialog";
 import { EaseRow } from "./EaseRow";
 import { ExportSection } from "./ExportSection";
 import { ParamRow, type OtherValue } from "./ParamRow";
@@ -15,6 +17,7 @@ import { getAt } from "./paths";
 import { lastKey, variantOf } from "./reducer";
 import { rowsForState, type ParamRowDef } from "./registry";
 import { Segmented } from "./Segmented";
+import { describeSource } from "./source";
 import { dense, focusRing, panelButton, panelSection, sectionTitle } from "./styles";
 import { easeChoice, isPhysics } from "./transition";
 import { STATE_NAMES, VARIANT_IDS, type VariantId } from "./types";
@@ -33,6 +36,7 @@ export function Inspector({ t }: { t: AnimationTesting }) {
   const missingStates = STATE_NAMES.filter((s) => !editing.spec[s]);
   const stateCount = STATE_NAMES.length - missingStates.length;
   const stateLabel = STATE_LABELS[state];
+  const [picking, setPicking] = useState(false);
 
   const rows = rowsForState(state).filter((row) => getAt(editing.spec, row.path) !== undefined);
   const otherFor = (row: ParamRowDef): OtherValue | null => other && {
@@ -62,6 +66,15 @@ export function Inspector({ t }: { t: AnimationTesting }) {
   return (
     <div className="[&_:is(input,select,button)]:scroll-my-4">
       <h2 className="sr-only">Inspector</h2>
+
+      <section aria-label="Component" className={panelSection}>
+        <div className="flex items-center justify-between gap-2">
+          <h3 className={sectionTitle}>Component</h3>
+          <Button onClick={() => setPicking(true)} aria-label="Change component" className={cn(panelButton, focusRing, "px-3")}>Change</Button>
+        </div>
+        <p className="truncate text-sm text-muted-foreground lg:text-xs">{describeSource(session.source)}</p>
+        <ComponentDialog open={picking} source={session.source} onApply={t.setSource} onClose={() => setPicking(false)} />
+      </section>
 
       <section aria-label="Variant" className={panelSection}>
         {hasB

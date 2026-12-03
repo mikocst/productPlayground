@@ -196,9 +196,27 @@ This replaces the centered column and sticky stage described below.
 6. Run `npm run thumbs -- animation-testing` and inspect both PNGs.
 7. Commit everything in one commit, push, open a PR, and end with the preview link. Phase 7b follows as its own PR with the same steps.
 
+## Component import and Live mode (added after the first build)
+
+- **Sources:** A user brings in a component three ways, chosen by the user.
+  - **HTML & CSS:** pasted markup.
+  - **React:** pasted TSX/JSX.
+  - **Storybook:** a story link.
+- **HTML and React:**
+  - They render in a srcdoc iframe with `sandbox="allow-scripts"` only, so they get an opaque origin. A CSP blocks network requests.
+  - A prebuilt runtime runs inside the frame: React, Motion, Sucrase and Tailwind's compiler, built from `frame/host.tsx` into `public/runtime/motion-frame.js` and committed.
+  - The animation and the interaction happen inside the frame, so a pasted React component keeps its own state.
+- **Storybook:**
+  - The story is a cross-origin iframe. The animation runs on a wrapper with a gesture overlay.
+  - Links to this app's origin are refused.
+- **Live mode:** renders the component with `liveProps()`, the same Motion props the export prints.
+  - Hover and press work for real.
+  - Hide and Show play Exit and Enter.
+  - Scroll is scroll-linked inside the cell.
+
 ## Out of scope
 
-- Real component import (GitHub, Figma, design systems).
+- Import from GitHub or Figma, and npm packages in pasted React beyond `react` and `motion/react`.
 - Sandboxing user code. When it comes, use an iframe or Sandpack, never the main page.
 - Accounts and a backend. Persistence is localStorage only.
 - Bring-your-own key and the model picker.

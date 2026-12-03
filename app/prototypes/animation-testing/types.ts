@@ -1,6 +1,8 @@
 // The animation spec and session types. Single source of truth; no React.
 // A spec is Motion-shaped, so rendering, export and the chat tools read and write the same structure.
 
+import type { ComponentSource } from "./source";
+
 export const STATE_NAMES = ["enter", "exit", "hover", "tap", "scroll"] as const;
 export type StateName = (typeof STATE_NAMES)[number];
 
@@ -39,6 +41,8 @@ export type ChatTarget = VariantId | "both";
 export type ParamPath = `${StateName}.values.${ValueKey}` | `${StateName}.transition.${TransitionKey}`;
 
 export type Session = {
+  /** What's being animated; shared by A and B so they're compared on the same component. */
+  source: ComponentSource;
   variants: { A: Variant; B: Variant | null };
   editTarget: VariantId;
   activeState: StateName;

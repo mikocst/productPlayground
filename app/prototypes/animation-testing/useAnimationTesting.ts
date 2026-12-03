@@ -11,6 +11,7 @@ import { EXPORT_FILENAMES, exportCode, type ExportFormat } from "./exportJsx";
 import { getAt } from "./paths";
 import { initialSession, reducer, variantOf, type Action } from "./reducer";
 import { loadSession, saveSession } from "./storage";
+import type { ComponentSource } from "./source";
 import type { ChatTarget, EaseChoice, ParamPath, StateName, VariantId } from "./types";
 import { usePlayback } from "./usePlayback";
 
@@ -34,7 +35,7 @@ export function useAnimationTesting() {
   const prefersReduced = useReducedMotion() ?? false;
   const reduced = hydrated && prefersReduced;
   const playback = usePlayback();
-  const { play } = playback;
+  const { play, mode } = playback;
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -53,10 +54,10 @@ export function useAnimationTesting() {
     return () => window.clearTimeout(timer);
   }, [ready, session]);
 
-  /** Replays the active state after an edit, so you see the change. Never automatic under reduced motion. */
+  /** Replays the active state after an edit, so you see the change. Preview only; never automatic under reduced motion. */
   const replay = useCallback(() => {
-    if (!reduced && !SCRUBBED[session.activeState]) play(session.activeState);
-  }, [reduced, session.activeState, play]);
+    if (mode === "preview" && !reduced && !SCRUBBED[session.activeState]) play(session.activeState);
+  }, [mode, reduced, session.activeState, play]);
 
   const editing = variantOf(session, session.editTarget) ?? session.variants.A;
 
@@ -124,6 +125,7 @@ export function useAnimationTesting() {
     removeState: useCallback((state: StateName, target: ChatTarget) => act({ type: "removeState", state, target }), [act]),
     duplicate: useCallback(() => act({ type: "duplicate" }), [act]),
     keep: useCallback((id: VariantId) => act({ type: "keep", id }), [act]),
+    setSource: useCallback((source: ComponentSource) => act({ type: "setSource", source }), [act]),
     reset: useCallback(() => { act({ type: "reset" }); setMessage(""); }, [act]),
     randomize: useCallback(() => { act({ type: "randomize", seed: freshSeed() }); replay(); }, [act, replay]),
     exportFormat,

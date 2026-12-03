@@ -1,9 +1,9 @@
 {
   "title": "Animation Testing",
-  "description": "Tune a component's motion by comparing two versions side by side: one shared inspector, ghost ticks for the other version, flip to your last value, spring or tween, and copy-ready Motion JSX.",
+  "description": "Tune a component's motion by comparing two versions side by side. Bring your own component (HTML & CSS, React, or a Storybook story), preview or interact with it live, and copy the Motion code.",
   "tags": ["motion", "animation", "design-tools", "comparison"],
   "createdAt": "2026-12-02",
-  "updatedAt": "2026-12-02T23:47:11Z",
+  "updatedAt": "2026-12-03T00:07:15Z",
   "hidden": false,
   "public": false
 }

@@ -10,16 +10,25 @@ import { ChatDrawer } from "./ChatDrawer";
 import { CompareBar } from "./CompareBar";
 import { Inspector } from "./Inspector";
 import { PlaybackBar } from "./PlaybackBar";
+import { Segmented } from "./Segmented";
 import { Stage } from "./Stage";
 import { useAnimationTesting } from "./useAnimationTesting";
+import type { PlayMode } from "./usePlayback";
+
+const MODES: { value: PlayMode; label: string }[] = [
+  { value: "preview", label: "Preview" },
+  { value: "live", label: "Live" },
+];
 
 export function AnimationTesting() {
   const t = useAnimationTesting();
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-background">
-      <header className="flex min-h-14 shrink-0 items-center justify-between gap-3 border-b border-border px-4 lg:min-h-12">
-        <h1 className="truncate text-sm font-semibold">Animation Testing</h1>
-        <CompareBar t={t} />
+      <header className="flex min-h-14 shrink-0 items-center gap-3 border-b border-border px-4 lg:min-h-12">
+        {/* The title gives way to the mode switch on narrow screens; it stays the page's h1 for screen readers. */}
+        <h1 className="sr-only truncate text-sm font-semibold sm:not-sr-only">Animation Testing</h1>
+        <Segmented legend="Mode" hideLegend value={t.playback.mode} options={MODES} onChange={t.playback.setMode} className="shrink-0" />
+        <div className="ml-auto"><CompareBar t={t} /></div>
       </header>
 
       <main className="flex min-h-0 flex-1 flex-col lg:flex-row">

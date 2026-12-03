@@ -9,9 +9,15 @@ import { randomizeVariant } from "../app/prototypes/animation-testing/randomize"
 import { initialSession, lastKey, reducer, type Action } from "../app/prototypes/animation-testing/reducer";
 import { rangeFor, rowsForState } from "../app/prototypes/animation-testing/registry";
 import { parseSession } from "../app/prototypes/animation-testing/storage";
+import { liveProps } from "../app/prototypes/animation-testing/liveProps";
+import { parseProps, parseSource, SAMPLE_SOURCE, storyFrameUrl } from "../app/prototypes/animation-testing/source";
+import { FRAME_TAG, frameDocument, isFromFrame, isToFrame } from "../app/prototypes/animation-testing/frame/protocol";
+import fs from "node:fs";
+import { bundleFrameRuntime, FRAME_OUTPUT } from "./animation-frame-bundle";
 import { isPhysics, isSimpleSpring, physicsToSimple, scaleTransition, setAdvanced, setEase, simpleToPhysics } from "../app/prototypes/animation-testing/transition";
 import { STATE_NAMES, type Session, type SimpleSpring, type TweenTransition } from "../app/prototypes/animation-testing/types";
 
+const ORIGIN = "https://playground.example";
 const failures: string[] = [];
 const fail = (message: string) => failures.push(message);
 const close = (a: number, b: number, tolerance: number) => Math.abs(a - b) <= tolerance;
@@ -139,12 +145,12 @@ for (const state of STATE_NAMES) {
 // 8: storage parser keeps good sessions and drops junk; chat never sets numbers
 {
   const s = run([{ type: "duplicate" }, { type: "beginGesture", path: "tap.values.scale" }, { type: "setValue", path: "tap.values.scale", value: 0.9 }, { type: "endGesture" }]);
-  const round = parseSession(JSON.parse(JSON.stringify({ ...s, gesture: null })));
+  const round = parseSession(JSON.parse(JSON.stringify({ ...s, gesture: null })), ORIGIN);
   if (!round || JSON.stringify(round) !== JSON.stringify({ ...s, gesture: null })) fail("a saved session should parse back unchanged");
   for (const junk of [null, 1, "x", [], {}, { variants: {} }, { variants: { A: { spec: {} } } }, { variants: { A: { spec: { enter: { values: {}, transition: {} } } } } }]) {
-    if (parseSession(junk) !== null) fail(`parseSession accepted junk: ${JSON.stringify(junk)}`);
+    if (parseSession(junk, ORIGIN) !== null) fail(`parseSession accepted junk: ${JSON.stringify(junk)}`);
   }
-  const clamped = parseSession({ variants: { A: { spec: { tap: { values: { scale: 99, y: 0 }, transition: { type: "tween", duration: 0.2, ease: "easeOut" } } } }, B: null }, last: { "A:bad.path": 1, "B:tap.values.y": 2 } });
+  const clamped = parseSession({ variants: { A: { spec: { tap: { values: { scale: 99, y: 0 }, transition: { type: "tween", duration: 0.2, ease: "easeOut" } } } }, B: null }, last: { "A:bad.path": 1, "B:tap.values.y": 2 } }, ORIGIN);
   if (!clamped || getAt(clamped.variants.A.spec, "tap.values.scale") !== rangeFor("tap.values.scale")?.max) fail("out-of-range values should clamp");
   if (clamped && Object.keys(clamped.last).length) fail("bad last keys should be dropped");
 
@@ -158,9 +164,78 @@ for (const state of STATE_NAMES) {
   if (respond("add a hover state", { activeState: "tap", target: "A", hasB: false }).actions[0]?.type !== "addState") fail("chat should add a state");
 }
 
+// 9: component sources: Storybook links, props, stored sources
+{
+  const ok = (input: string, want: string) => {
+    const r = storyFrameUrl(input, ORIGIN);
+    if (!("url" in r) || r.url !== want) fail(`storyFrameUrl(${input}) gave ${JSON.stringify(r)}, wanted ${want}`);
+  };
+  const bad = (input: string) => { if ("url" in storyFrameUrl(input, ORIGIN)) fail(`storyFrameUrl accepted ${input}`); };
+  ok("https://ds.example.com/?path=/story/button--primary", "https://ds.example.com/iframe.html?id=button--primary&viewMode=story");
+  ok("https://ds.example.com/storybook/?path=/story/forms-input--default&args=", "https://ds.example.com/storybook/iframe.html?id=forms-input--default&viewMode=story");
+  ok("https://ds.example.com/iframe.html?id=card--base&viewMode=docs", "https://ds.example.com/iframe.html?id=card--base&viewMode=story");
+  ok("http://localhost:6006/?path=/story/button--primary", "http://localhost:6006/iframe.html?id=button--primary&viewMode=story");
+  bad("http://ds.example.com/?path=/story/button--primary");   // http off localhost
+  bad("javascript:alert(1)");
+  bad(`${ORIGIN}/?path=/story/x--y`);                          // this app's own origin
+  bad("https://ds.example.com/?path=/docs/button--docs");      // docs page, not a story
+  bad("not a url");
+
+  if ("error" in parseProps('{"label":"Hi"}')) fail("parseProps rejected an object");
+  for (const junk of ["[1]", "1", "{oops"]) if (!("error" in parseProps(junk))) fail(`parseProps accepted ${junk}`);
+
+  const story = parseSource({ kind: "storybook", url: "https://ds.example.com/?path=/story/a--b", width: 99999, height: 10 }, ORIGIN);
+  if (!story || story.kind !== "storybook" || story.width !== 1600 || story.height !== 40 || !story.url.endsWith("iframe.html?id=a--b&viewMode=story")) fail(`stored storybook source not normalized: ${JSON.stringify(story)}`);
+  if (parseSource({ kind: "storybook", url: `${ORIGIN}/iframe.html?id=a`, width: 100, height: 100 }, ORIGIN) !== null) fail("stored same-origin story accepted");
+  if (parseSource({ kind: "html", html: "x".repeat(70_000), css: "" }, ORIGIN) !== null) fail("oversized stored html accepted");
+  const sess = parseSession({ source: { kind: "react", code: 1 }, variants: { A: initialSession().variants.A, B: null } }, ORIGIN);
+  if (!sess || sess.source !== SAMPLE_SOURCE) fail("a bad stored source should fall back to the sample");
+  if (reducer(run([{ type: "setSource", source: { kind: "html", html: "<b>x</b>", css: "" } }]), { type: "reset" }).source.kind !== "html") fail("Reset should keep the component");
+}
+
+// 10: Live renders exactly what Export prints
+{
+  const s = run([{ type: "addState", state: "hover", target: "A" }, { type: "duplicate" }, { type: "setEase", state: "tap", ease: "spring", target: "B" }]);
+  for (const v of [s.variants.A, s.variants.B]) {
+    if (!v) continue;
+    const live = liveProps(v);
+    const jsx = exportJsx(v);
+    for (const prop of ["initial", "animate", "exit", "whileHover", "whileTap"] as const) {
+      const target = live[prop];
+      if (!target) continue;
+      for (const [k, value] of Object.entries(target)) {
+        if (typeof value === "number" && !jsx.includes(`${k}: ${Number(value.toFixed(3))}`)) fail(`export is missing ${prop}.${k} = ${value}`);
+      }
+    }
+  }
+  const slow = liveProps(s.variants.A, 0.5).animate?.transition;
+  if (!slow || slow.type !== "tween" || slow.duration !== 0.6) fail("Live should apply playback speed to transitions");
+}
+
+// 11: frame protocol and document
+{
+  if (!isFromFrame({ tag: FRAME_TAG, type: "error", message: "x" }) || isFromFrame({ tag: "other", type: "ready" }) || isFromFrame({ tag: FRAME_TAG, type: "error" })) fail("isFromFrame guard is wrong");
+  if (isToFrame({ tag: FRAME_TAG, type: "source" }) || !isToFrame({ tag: FRAME_TAG, type: "view", view: {} })) fail("isToFrame guard is wrong");
+  const doc = frameDocument("var a='</script>';", true);
+  if (doc.includes("'</script>'")) fail("frameDocument must escape </script in the runtime");
+  if (!doc.includes("default-src 'none'") || doc.includes("connect-src")) fail("frame CSP should fall back to default-src 'none' for network requests");
+}
+
+// 12: the committed frame runtime matches its sources
+async function runtimeCheck() {
+  const fresh = await bundleFrameRuntime();
+  const committed = fs.existsSync(FRAME_OUTPUT) ? fs.readFileSync(FRAME_OUTPUT, "utf8") : "";
+  if (fresh !== committed) fail("public/runtime/motion-frame.js is stale: run npx tsx scripts/build-animation-frame.ts");
+}
+
+async function finish() {
+  await runtimeCheck();
 if (failures.length) {
   console.error(`animation-testing-check: ${failures.length} failure(s)`);
   for (const f of failures) console.error(`  - ${f}`);
   process.exit(1);
 }
 console.log("animation-testing-check: all checks passed");
+}
+
+finish().catch((error) => { console.error(error); process.exit(1); });
