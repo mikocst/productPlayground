@@ -2,7 +2,8 @@
 
 // Choose what to animate: the sample, pasted HTML & CSS, a pasted React component, or a Storybook story.
 // A native <dialog> (focus trap, Esc, inert page). The form only renders while open, so each open starts from the
-// current source.
+// current source. Pinned near the top rather than centered, so switching tabs grows and shrinks it downward and the
+// tabs stay under the pointer.
 
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
@@ -39,7 +40,7 @@ export function ComponentDialog({ open, source, onApply, onClose }: Props) {
       aria-labelledby="component-dialog-title"
       onClose={onClose}
       onClick={(e) => { if (e.target === ref.current) onClose(); }}
-      className="m-auto max-h-[calc(100dvh-1.5rem)] w-[min(42rem,calc(100vw-1.5rem))] rounded-xl border border-border bg-card p-0 text-foreground backdrop:bg-background/80"
+      className="mx-auto mt-3 mb-auto max-h-[calc(100dvh-1.5rem)] w-[min(42rem,calc(100vw-1.5rem))] sm:mt-[10dvh] sm:max-h-[calc(90dvh-0.75rem)] rounded-xl border border-border bg-card p-0 text-foreground backdrop:bg-background/80"
     >
       {open && <ComponentForm source={source} onApply={(s) => { onApply(s); onClose(); }} onCancel={onClose} />}
     </dialog>
@@ -124,7 +125,7 @@ function ComponentForm({ source, onApply, onCancel }: { source: ComponentSource;
       initial={reduced ? false : { opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.2, ease: "easeOut" }}
-      className="flex max-h-[calc(100dvh-1.5rem)] flex-col"
+      className="flex max-h-[inherit] flex-col"
     >
       <div className="min-h-0 flex-1 overflow-y-auto">
         <MotionDiv

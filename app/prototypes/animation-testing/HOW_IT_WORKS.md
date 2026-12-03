@@ -118,7 +118,7 @@ page.tsx
    │          PlaybackBar ─ Segmented (state) · Play | Scrub | Hide/Show · Segmented (speed) · hint
    ├─ ChatDrawer   bar (aria-expanded) · log (aria-live) · suggestions · Segmented (Apply to) · input · Send
    └─ aside ─ Inspector                  own scroll
-              ├─ Component    description · Change → ComponentDialog (<dialog>, Tabs: Sample · HTML & CSS · React · Storybook; body height eases between tabs)
+              ├─ Component    description · Change → ComponentDialog (<dialog>, Tabs: Sample · HTML & CSS · React · Storybook; top pinned, body height eases downward between tabs)
               ├─ Variant      Segmented (A/B) · Randomize · Reset
               ├─ <State>      Remove · ParamRow*
               ├─ Transition   EaseRow · Switch (Advanced) · ParamRow*
